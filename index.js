@@ -16,10 +16,12 @@ import LocalStrategy from "passport-local";
 import User from "./core/models/user.js";
 import Campground from "./core/models/campground.js";
 import mongoSanitize from "express-mongo-sanitize";
-import { contentSecurityPolicy, referrerPolicy } from "./core/security/helmet.js";
+import {
+  contentSecurityPolicy,
+  referrerPolicy,
+} from "./core/security/helmet.js";
 import helmet from "helmet";
 import connectToDatabase from "./core/databaseConnection.js";
-
 
 const app = express();
 app.use(helmet());
@@ -41,30 +43,32 @@ app.use(methodOverride("_method"));
 app.use(express.static(path.join(__dirname, "core/public")));
 
 const store = MongoStore.create({
-    mongoUrl: process.env.DATABASE_URL,
-    touchAfter: 24 * 3600,
-    crypto: {
-        secret: process.env.ENCRYPTION_SECRET
-    }
-})
-
-store.on("error", function (e) {
-    console.log("SESSION STORE ERROR", e);
+  mongoUrl: process.env.DATABASE_URL,
+  touchAfter: 24 * 3600,
+  crypto: {
+    secret: process.env.ENCRYPTION_SECRET,
+  },
 });
 
-app.use(session({
+store.on("error", function (e) {
+  console.log("SESSION STORE ERROR", e);
+});
+
+app.use(
+  session({
     store,
     name: `${WEBSITE_NAME}-session`,
     secret: process.env.ENCRYPTION_SECRET,
     resave: false,
     saveUninitialized: true,
     cookie: {
-        httpOnly: true,
-        secure: false, // Set `secure: true` in production with HTTPS
-        expires: Date.now() + 1000 * 60 * 60 * 24 * 7, // Cookie expires in 1 week
-        maxAge: Date.now() + 1000 * 60 * 60 * 24 * 7, // Cookie's max age is 1 week
-    }
-}));
+      httpOnly: true,
+      secure: false, // Set `secure: true` in production with HTTPS
+      expires: Date.now() + 1000 * 60 * 60 * 24 * 7, // Cookie expires in 1 week
+      maxAge: Date.now() + 1000 * 60 * 60 * 24 * 7, // Cookie's max age is 1 week
+    },
+  }),
+);
 app.use(flash());
 app.use(passport.initialize());
 app.use(passport.session());
@@ -74,48 +78,41 @@ passport.deserializeUser(User.deserializeUser());
 app.use(mongoSanitize());
 
 app.use((req, res, next) => {
-    let messages = req.flash("messages");
-    // If passport errors
-    let passportError = req.flash("error");
-    if (passportError != "") {
-        messages.push({ "danger": passportError });
-    }
-    res.locals.messages = messages;
-    res.locals.routes = routes;
-    res.locals.currentRoute = req.originalUrl;
-    res.locals.user = req.user;
-    res.locals.WEBSITE_NAME = WEBSITE_NAME;
-    res.locals.TITLE = WEBSITE_NAME;
-    next();
+  let messages = req.flash("messages");
+  // If passport errors
+  let passportError = req.flash("error");
+  if (passportError != "") {
+    messages.push({ danger: passportError });
+  }
+  res.locals.messages = messages;
+  res.locals.routes = routes;
+  res.locals.currentRoute = req.originalUrl;
+  res.locals.user = req.user;
+  res.locals.WEBSITE_NAME = WEBSITE_NAME;
+  res.locals.TITLE = WEBSITE_NAME;
+  next();
 });
 app.use(routes.campground.root, campgroundRouter);
 app.use(`${routes.campground.root}/:id${routes.review}`, reviewRouter);
 app.use(`${routes.account.root}`, userRouter);
 
 app.get(routes.root, async (req, res) => {
-    const campgrounds = await Campground.find({});
-    const maxPopularCampgrounds = 6;
-
-    const ratings = [];
-    for (let campground of campgrounds) {
-        const rating = await campground.getAverageRating();
-        ratings.push({ campground, rating });
-    }
-    const mostPopularCampgrounds = ratings.sort((a, b) => b.rating - a.rating).slice(0, maxPopularCampgrounds).map(item => item.campground);
-    res.render("home", { campgrounds, mostPopularCampgrounds });
-})
+  res.render("home");
+});
 
 app.all("*", (req, res, next) => {
-    const expressError = new ExpressError(404, "Sivua ei löytynyt");
-    next(expressError);
+  const expressError = new ExpressError(404, "Sivua ei löytynyt");
+  next(expressError);
 });
 
 app.use((err, req, res, next) => {
-    const { statusCode = 500 } = err;
-    if (!err.message) { err.message = "Voi ei, jokin meni pieleen!"; }
-    res.status(statusCode).render("error", { err });
+  const { statusCode = 500 } = err;
+  if (!err.message) {
+    err.message = "Voi ei, jokin meni pieleen!";
+  }
+  res.status(statusCode).render("error", { err });
 });
 
 app.listen(port, () => {
-    console.log(`Listening on port ${port}`);
+  console.log(`Listening on port ${port}`);
 });
