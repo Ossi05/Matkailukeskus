@@ -63,13 +63,12 @@ campgroundSchema.post("findOneAndDelete", async (campground) => {
     await deleteCampgroundData();
 });
 
-campgroundSchema.pre("deleteMany", async function (next) {
+campgroundSchema.pre("deleteMany", async function () {
     const conditions = this._conditions;
     const campgrounds = await this.model.find(conditions);
     for (let campground of campgrounds) {
         await deleteCampgroundData(campground);
     }
-    next();
 });
 
 
