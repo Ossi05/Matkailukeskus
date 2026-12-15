@@ -1,5 +1,9 @@
 <% TITLE=`Leirintäalueet | ${WEBSITE_NAME}`%>
     <% layout('layouts/boilerplate')%>
+        <%- include('../partials/map')%>
+
+            <div id="map" class="map"></div>
+
         <div class="row mb-3 pt-3">
             <div class="col d-flex flex-column  flex-md-row justify-content-between">
                 <h1 class="mb-3 mb-md-0">Leirintäalueet</h1>
@@ -80,3 +84,7 @@
             <%- include('../partials/campgroundPagination')%>
 
         </div>
+        <script>
+            const campgrounds = <%- JSON.stringify(allCampgrounds) %>;
+        </script>
+        <script src="/scripts/maps/map.js"></script>

@@ -24,6 +24,7 @@ const index = async (req, res) => {
         .skip((currentPage - 1) * maxPerPage)
         .limit(maxPerPage)
         .sort(sortOption);
+    const allCampgrounds = await Campground.find({}).select("name price location");
     const maxPages = Math.ceil(totalCampgrounds / maxPerPage);
     const page = {
         maxPages,
@@ -33,7 +34,7 @@ const index = async (req, res) => {
         selected: req.query.lajittele,
         options: Object.keys(sortingOptions)
     }
-    res.render("campgrounds/index", { campgrounds, page, sorting, keyword });
+    res.render("campgrounds/index", { campgrounds, allCampgrounds, page, sorting, keyword });
 }
 
 const renderNewForm = (req, res) => {
